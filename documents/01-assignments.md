@@ -2,21 +2,31 @@
 
 [返回路线图](README.md) · [个人项目](02-project.md)
 
-以下命令使用 PowerShell，在本仓库根目录开始。把官方 starter 放到同级目录，避免把作业答案、日志或密钥一起推到作品仓库。准备 Git for Windows、[uv](https://docs.astral.sh/uv/getting-started/installation/)，HW2 还要 Docker。首次安装依赖需要联网。已有目录时进入原目录继续，已有 .env 不要覆盖。
+以下命令使用 PowerShell。HW1 位于本仓库的 `hw1/`，保留独立的 Git 仓库。提交学习手册时只暂存 `documents/`。准备 Git for Windows 和 [uv](https://docs.astral.sh/uv/getting-started/installation/)，HW2 还要 Docker。首次安装依赖需要联网。已有 .env 时保留原文件。
 
 ## HW1 · 从邮件流水线到 Cardinal 助手
 
 先读[仓库说明](https://github.com/cs329z/assignment1-harness)和[题面第 2–5 节](https://github.com/cs329z/assignment1-harness/blob/main/cs329z_assignment1_harness.pdf)。需要 Python 3.11 或更高版本。Windows 原生终端依赖 Git Bash，缺少该作业的操作系统级隔离。涉及模型执行命令时优先用隔离的 Linux 环境，先阅读 sandbox.py，使用无敏感文件的练习工作区。
 
+当前工作区已完成依赖安装与数据解包。从本仓库根目录运行第一道题的测试：
+
 ~~~powershell
-git --version
-uv --version
-git clone https://github.com/cs329z/assignment1-harness.git ..\cs329z-hw1
-Set-Location ..\cs329z-hw1
+Set-Location .\hw1
+.\.venv\Scripts\python.exe -m pytest tests/test_priority.py -x
+~~~
+
+如果在新的工作区重建环境，从外层仓库根目录开始。以下环境变量只影响当前 PowerShell 会话，依赖和 uv 缓存都写到 HW1 目录内。
+
+~~~powershell
+if (!(Test-Path .\hw1)) { git clone https://github.com/cs329z/assignment1-harness.git hw1 }
+Set-Location .\hw1
 git rev-parse HEAD
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
-uv run python data/download.py
-uv run pytest tests/test_priority.py -x
+$env:UV_PROJECT_ENVIRONMENT = (Join-Path $PWD '.venv')
+$env:UV_CACHE_DIR = (Join-Path $PWD '.cache/uv')
+$env:UV_PYTHON_DOWNLOADS = 'never'
+uv sync --locked --python (Get-Command python).Source
+.\.venv\Scripts\python.exe data/download.py
 ~~~
 
 看到 NotImplementedError 说明测试已经进入待实现代码。若在收集测试前就退出，先检查当前目录、依赖和数据解包。按顺序读 tests/test_priority.py、cs329z_hw1/adapters.py、types.py、llm.py 和 data/priority_rubric.md。写下函数的输入、返回类型、模型可调用次数和异常约定，再写第一版。默认测试用 ScriptedLM 回放，无需真实模型。每过一题都跑一次 `uv run pytest`，留意已经完成的题是否退化。
